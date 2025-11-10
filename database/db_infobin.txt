@@ -1,0 +1,94 @@
+-- =============================================
+-- SISTEMA DE AVALIAÇÃO DE LOCAIS - CÓDIGO ATUALIZADO
+-- Database: sistema_reciclagem
+-- =============================================
+
+-- Criação do banco de dados
+CREATE DATABASE IF NOT EXISTS db_infobin CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE db_infobin;
+
+-- =============================================
+-- TABELAS PRINCIPAIS DO SISTEMA
+-- =============================================
+
+-- Tabela Administradores (Tabela principal)
+CREATE TABLE Administradores (
+    id_administrador INT PRIMARY KEY AUTO_INCREMENT,
+    nome VARCHAR(255) NOT NULL,
+    email VARCHAR(320) NOT NULL UNIQUE,
+    senha VARCHAR(255) NOT NULL,
+    ativo BOOLEAN DEFAULT TRUE,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    CONSTRAINT chk_admin_email CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$')
+);
+
+-- Tabela Usuarios
+CREATE TABLE Usuarios (
+    id_usuario INT PRIMARY KEY AUTO_INCREMENT,
+    nome VARCHAR(255) NOT NULL,
+    email VARCHAR(320) NOT NULL UNIQUE,
+    senha VARCHAR(255) NOT NULL,
+    ativo BOOLEAN DEFAULT TRUE,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    CONSTRAINT chk_usuario_email CHECK (email REGEXP '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$')
+);
+
+-- Tabela Locais (Pontos de Reciclagem)
+CREATE TABLE Locais (
+    id_local INT PRIMARY KEY AUTO_INCREMENT,
+    nome VARCHAR(255) NOT NULL,
+    telefone VARCHAR(30) DEFAULT NULL,
+    descricao TEXT DEFAULT NULL,
+    latitude DECIMAL(11, 8) NOT NULL,
+    longitude DECIMAL(11, 8) NOT NULL,
+    funcionamento VARCHAR(500) DEFAULT NULL,
+    id_administrador INT NOT NULL,
+    ativo BOOLEAN DEFAULT TRUE,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (id_administrador) REFERENCES Administradores(id_administrador) ON DELETE CASCADE,
+    CONSTRAINT chk_latitude CHECK (latitude BETWEEN -35 AND 10),
+    CONSTRAINT chk_longitude CHECK (longitude BETWEEN -75 AND -30)
+);
+
+-- Tabela Endereços
+CREATE TABLE Enderecos (
+    id_endereco INT PRIMARY KEY AUTO_INCREMENT,
+    rua VARCHAR(255) NOT NULL,
+    numero VARCHAR(20) NOT NULL,
+    bairro VARCHAR(255) DEFAULT NULL,
+    cidade VARCHAR(255) NOT NULL,
+    estado VARCHAR(100) NOT NULL,
+    pais VARCHAR(100) NOT NULL DEFAULT 'Brasil',
+    cep VARCHAR(10) DEFAULT NULL,
+    complemento VARCHAR(255) DEFAULT NULL,
+    id_local INT NOT NULL UNIQUE, 
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (id_local) REFERENCES Locais(id_local) ON DELETE CASCADE
+);
+
+-- Tabela Avaliações/Comentários
+CREATE TABLE Avaliacoes (
+    id_avaliacao INT PRIMARY KEY AUTO_INCREMENT,
+    nota INT NOT NULL,
+    comentario TEXT DEFAULT NULL,
+    data_avaliacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    id_local INT NOT NULL,
+    id_usuario INT NOT NULL,
+    ativo BOOLEAN DEFAULT TRUE,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (id_local) REFERENCES Locais(id_local) ON DELETE CASCADE,
+    FOREIGN KEY (id_usuario) REFERENCES Usuarios(id_usuario) ON DELETE CASCADE,
+    
+    CONSTRAINT chk_nota CHECK (nota BETWEEN 1 AND 5),
+    UNIQUE KEY unique_usuario_local (id_usuario, id_local)
+);
